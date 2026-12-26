@@ -1,0 +1,1 @@
+Playwright's test runner applies the config's `use` options to every context, even in a browser that a test launches itself. With `serviceWorkers: 'block'` in the config, an offline test waits for ever for a worker that is never allowed to start. Pass `serviceWorkers: 'allow'` to `newContext` in that test (`tests/e2e/offline.spec.mjs`).

@@ -20,7 +20,7 @@ Genre only: pull back, launch, knock structures over. The name, cast, story, art
 
 | Ram | Look | Tap in flight |
 |---|---|---|
-| Bram | Black face, long white locks | Head down: a short, straight charge that splits timber |
+| Bram | Apricot fleece, cream muzzle, red collar and bell | Head down: a short, straight charge that splits timber |
 | Echo | Small, golden | Becomes two, and tap again, four |
 | Kid | A lean mountain goat | Kicks off thin air towards the point tapped |
 | Nimbus | Storm-cloud wool | Lightning strikes straight down |
@@ -75,3 +75,18 @@ Base branch: main → `ticket/RAM-001-ramshackle`
 
 ### 2026-12-26 20:52 — Opus 5.6 — Decision
 **RAM-001 D2:** three.js 0.188.0 copied from the operator's GoldenSet repo, not downloaded. No other runtime library. Playwright resolves from the parent folder's existing install. **Rejected:** Rapier or Box2D (a new dependency, see ADR-0002). **Reverse by:** replacing `vendor/three`. **Review:** none
+
+### 2026-12-26 21:38 — Opus 5.6 — Decision
+**RAM-001 D3:** Par and level order come from a solver that plays every level (`tools/solve.mjs`), and its solutions are replayed by the tests. **Rejected:** judging difficulty by hand. **Deciding factor:** any physics change can make a level impossible without anyone noticing. **Reverse by:** editing `par` in `src/levels/levels.js`. **Review:** none
+
+### 2026-12-26 21:38 — Opus 5.6 — Decision
+**RAM-001 D4:** Bram was redrawn: apricot fleece, chestnut face with a cream muzzle, red collar. **Rejected:** his first look, white wool with a black face, because it sat too close to a well-known television sheep. **Deciding factor:** the cast must be recognisably this game's own. **Reverse by:** colours in `src/cast/ram.js` and `tools/bake-heads.mjs`. **Review:** none
+
+### 2026-12-26 21:38 — Opus 5.6 — Decision
+**RAM-001 D5:** On upright phones the camera swings round behind the crook, so the towers stay a useful size. **Rejected:** forcing landscape (iPhones ignore it for web apps); showing the side view (towers about 60 px tall). **Reverse by:** `tall` in `src/game/camera.js`. **Review:** none
+
+### 2026-12-26 21:38 — Opus 5.6 — Finding
+Frame cost on this M4 Pro at 2560×1440, Ultra: 8.0 to 9.4 ms at rest, 7.8 to 9.2 ms during a collapse (median, all four places). Earlier readings of 19 to 20 ms were a fault in the measuring: `docs/lessons/timing-webgpu-frames.md`.
+
+### 2026-12-26 21:38 — Opus 5.6 — Finding
+Offline play passes in Chromium and WebKit from a sub-path with the server process stopped. An earlier failure was the test's own setting: `docs/lessons/playwright-blocks-service-workers.md`.

@@ -53,7 +53,7 @@ export class Gfx {
     if (t.taa) sp.setResolutionScale(t.scale * this.dynamicScale);
     const color = sp.getTextureNode('output'), depth = sp.getTextureNode('depth'), dist = (u) => perspectiveDepthToViewZ(depth.sample(u).r, fx.near, fx.far).negate(); let hdr = color;
     if (t.ao) {
-      const n = sp.getTextureNode('normal'), a = own(ao(depth, sample((u) => unpackRGBToNormal(n.sample(u).rgb)), camera)); a.resolutionScale = 0.5; a.radius.value = 0.9; a.scale.value = 1.1; a.samples.value = t.order > 2 ? 12 : 8; a.useTemporalFiltering = t.taa;
+      const n = sp.getTextureNode('normal'), a = own(ao(depth, sample((u) => unpackRGBToNormal(n.sample(u).rgb)), camera)); a.resolutionScale = t.order > 2 ? 1 : 0.5; a.radius.value = 0.9; a.scale.value = 1.1; a.samples.value = t.order > 2 ? 16 : 10; a.useTemporalFiltering = t.taa;
       hdr = vec4(color.rgb.mul(mix(vec3(1), mix(fx.occlusion, vec3(1), a.getTextureNode().r), smoothstep(110.0, 60.0, sp.getViewZNode().negate()))), 1);
     }
     if (t.dof) {

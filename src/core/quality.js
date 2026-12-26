@@ -3,8 +3,8 @@
 export const TIERS = {
   low: { label: 'Low', order: 0, maxPixels: 0.95e6, maxRatio: 1.25, scale: 1, msaa: 0, taa: false, ao: false, bloom: false, shafts: 0, dof: 0, blur: false, shadow: 1024, shells: 12, wool: 10, grass: 7000, trees: 700, sparks: 4000, ridge: 128, clouds: 3 },
   medium: { label: 'Medium', order: 1, maxPixels: 2.2e6, maxRatio: 1.75, scale: 1, msaa: 4, taa: false, ao: false, bloom: true, shafts: 10, dof: 0, blur: false, shadow: 2048, shells: 20, wool: 16, grass: 22000, trees: 1600, sparks: 12000, ridge: 192, clouds: 4 },
-  high: { label: 'High', order: 2, maxPixels: 4.2e6, maxRatio: 2, scale: 0.67, msaa: 0, taa: true, ao: true, bloom: true, shafts: 16, dof: 14, blur: true, shadow: 2048, shells: 28, wool: 22, grass: 60000, trees: 3200, sparks: 40000, ridge: 288, clouds: 5 },
-  ultra: { label: 'Ultra', order: 3, maxPixels: 8.3e6, maxRatio: 2, scale: 0.75, msaa: 0, taa: true, ao: true, bloom: true, shafts: 20, dof: 22, blur: true, shadow: 3072, shells: 38, wool: 30, grass: 100000, trees: 5200, sparks: 100000, ridge: 448, clouds: 6 },
+  high: { label: 'High', order: 2, maxPixels: 4.2e6, maxRatio: 2, scale: 0.75, msaa: 0, taa: true, ao: true, bloom: true, shafts: 18, dof: 16, blur: true, shadow: 3072, shells: 30, wool: 22, grass: 60000, trees: 3200, sparks: 40000, ridge: 288, clouds: 5 },
+  ultra: { label: 'Ultra', order: 3, maxPixels: 8.3e6, maxRatio: 2, scale: 0.9, msaa: 0, taa: true, ao: true, bloom: true, shafts: 26, dof: 28, blur: true, shadow: 4096, shells: 44, wool: 30, grass: 140000, trees: 5200, sparks: 100000, ridge: 448, clouds: 6 },
 };
 export const TIER_NAMES = Object.keys(TIERS);
 const M4_IPADS = ['2752x2064', '2420x1668']; // panels that only came with an M4 or later, in real pixels
