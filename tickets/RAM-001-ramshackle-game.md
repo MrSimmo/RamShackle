@@ -1,7 +1,7 @@
 ---
 id: RAM-001
 title: Build "Ramshackle", an offline-first 3D physics-launcher game
-status: in-progress
+status: for-review
 priority: P0
 created: 2026-12-26
 updated: 2026-12-26
@@ -30,18 +30,18 @@ Genre only: pull back, launch, knock structures over. The name, cast, story, art
 Three marks per level: all bells rung (wins it), done within par, and the clover collected by a ram. "Racket" is the score.
 
 ## Acceptance criteria
-- [ ] AC1 — Mouse, touch and keyboard can each aim, launch, use an ability, and finish a level.
-- [ ] AC2 — 36 levels across four places. For each, a recorded solution replayed by the test suite rings every bell within par.
-- [ ] AC3 — Six rams, each with a different ability, each covered by a simulation test.
-- [ ] AC4 — Every level stands still for 10 s before the first shot: nothing falls, breaks or rings. The simulation gives identical results for identical inputs, with no use of the clock, `Math.random` or machine-dependent maths.
-- [ ] AC5 — After one visit the game opens and plays with the server stopped, in Chromium and WebKit. It requests nothing from another origin and nothing expires.
-- [ ] AC6 — It is a static folder that works from a sub-path, with a GitHub Pages workflow.
-- [ ] AC7 — WebGPU is used where available and WebGL 2 otherwise. Tests draw on both.
-- [ ] AC8 — At 2560×1440 on this M4 Pro the highest quality tier costs under 16.6 ms a frame (median, GPU included) in every place. Quality adapts when a device cannot keep up.
-- [ ] AC9 — Every screen fits from 320×568 to 2560×1440, portrait and landscape: no overlap, no text under 12 px, touch targets at least 44 px.
-- [ ] AC10 — Menus work by keyboard with visible focus; reduced motion is respected; sound and music can be turned off.
-- [ ] AC11 — Progress is saved, and a damaged save does not stop the game.
-- [ ] AC12 — All sound is synthesised on the device, is never silent when it should play, and never clips (measured).
+- [x] AC1 — Mouse, touch and keyboard can each aim, launch, use an ability, and finish a level.
+- [x] AC2 — 36 levels across four places. For each, a recorded solution replayed by the test suite rings every bell within par.
+- [x] AC3 — Six rams, each with a different ability, each covered by a simulation test.
+- [x] AC4 — Every level stands still for 10 s before the first shot: nothing falls, breaks or rings. The simulation gives identical results for identical inputs, with no use of the clock, `Math.random` or machine-dependent maths.
+- [x] AC5 — After one visit the game opens and plays with the server stopped, in Chromium and WebKit. It requests nothing from another origin and nothing expires.
+- [x] AC6 — It is a static folder that works from a sub-path, with a GitHub Pages workflow.
+- [x] AC7 — WebGPU is used where available and WebGL 2 otherwise. Tests draw on both.
+- [x] AC8 — At 2560×1440 on this M4 Pro the highest quality tier costs under 16.6 ms a frame (median, GPU included) in every place. Quality adapts when a device cannot keep up.
+- [x] AC9 — Every screen fits from 320×568 to 2560×1440, portrait and landscape: no overlap, no text under 12 px, touch targets at least 44 px.
+- [x] AC10 — Menus work by keyboard with visible focus; reduced motion is respected; sound and music can be turned off.
+- [x] AC11 — Progress is saved, and a damaged save does not stop the game.
+- [x] AC12 — All sound is synthesised on the device, is never silent when it should play, and never clips (measured).
 
 ## Constraints
 - Runtime dependency: three.js only, vendored (the operator suggested it).
@@ -90,3 +90,31 @@ Frame cost on this M4 Pro at 2560×1440, Ultra: 8.0 to 9.4 ms at rest, 7.8 to 9.
 
 ### 2026-12-26 21:38 — Opus 5.6 — Finding
 Offline play passes in Chromium and WebKit from a sub-path with the server process stopped. An earlier failure was the test's own setting: `docs/lessons/playwright-blocks-service-workers.md`.
+
+### 2026-12-26 21:59 — Opus 5.6 — Finding
+The attack pass (fresh reviewer, effort high) found 13 defects; all are fixed and kept as tests in `tests/unit/attack.test.mjs`, `tests/e2e/attack.spec.mjs` and `tests/e2e/offline.spec.mjs`. The serious ones: an automatic quality drop restarted the level; a last bell ringing after the level was called lost left it hanging; a win was saved only when its sign appeared; a second open copy overwrote progress.
+
+### 2026-12-26 21:59 — Opus 5.6 — Test evidence
+Commands: `npm test`, `npm run test:e2e`, `node tools/perf.mjs`
+```
+ℹ tests 65   ℹ pass 65   ℹ fail 0
+43 passed (24.4s)
+larkrise-9   {"rest":9.2,"busy":8.7,"busy95":9.5,"js":3.9,"calls":182,"tris":2863204,"size":"2560x1440","webgpu":true,"tier":"ultra"}
+rustholt-9   {"rest":9.5,"busy":9.2,"busy95":10.4,"js":3.9,"calls":179,"tris":3000840,"size":"2560x1440","webgpu":true,"tier":"ultra"}
+hoarfell-9   {"rest":8,"busy":7.9,"busy95":8.3,"js":3.8,"calls":186,"tris":1952700,"size":"2560x1440","webgpu":true,"tier":"ultra"}
+emberhorn-9  {"rest":8.4,"busy":8.1,"busy95":8.7,"js":3.8,"calls":209,"tris":2555458,"size":"2560x1440","webgpu":true,"tier":"ultra"}
+```
+| Case | Expected | Actual | Result |
+|---|---|---|---|
+| 10,965 random matches over all 36 levels | Each ends won or lost | Longest 22.6 s, no NaN | Pass |
+| Server stopped after one visit, sub-path, Chromium and WebKit | Opens and plays | Opens and plays | Pass |
+| Quality changed in mid-level | Match goes on | Same match, rams and score | Pass |
+| Seven sizes, 320×568 to 2560×1440 | No overlap, text ≥ 12 px, targets ≥ 44 px | None found | Pass |
+| Damaged, foreign or blocked storage | Game runs | Game runs | Pass |
+
+### 2026-12-26 21:59 — Opus 5.6 — What shipped
+Behaviour: a complete offline 3D physics game: 36 levels, four places, six rams, three marks a level, sound and music, settings, install help.
+Files: `index.html`, `sw.js`, `manifest.webmanifest`, `src/`, `css/`, `assets/`, `vendor/three/`, `tools/`, `tests/`, `docs/`, `.github/workflows/pages.yml`.
+Verified by: the evidence above, and screenshots read back for all four places.
+Known limits: not tried on a real phone or tablet, nor by ear, nor with a real screen reader. iOS may clear an unused site that is not on the Home Screen (README, Offline). "Ramshackle" has not been checked as a trademark.
+Follow-ups: none opened.
