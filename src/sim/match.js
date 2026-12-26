@@ -200,12 +200,12 @@ function referee(m) {
   const c = m.clover;
   for (const b of m.flock.slice()) {
     const d = b.data;
-    if (c && !c.taken && hypot(b.x - c.x, b.y - c.y) < b.r + 0.6) { c.taken = true; m.racket += 500; say(m, 'clover', { x: c.x, y: c.y }); }
+    if (c && !c.taken && hypot(b.x - c.x, b.y - c.y) < b.r + 0.6) { c.taken = true; m.racket += 500; if (m.marks) m.marks.clover = true; say(m, 'clover', { x: c.x, y: c.y }); }
     d.calm = hypot(b.vx, b.vy) < 0.5 && d.touched >= 0 && d.mode !== 'pull' ? d.calm + STEP : 0;
     if (d.calm > 1.1 || m.time - d.born > 12) { say(m, 'leave', { id: b.id, kind: d.kind, x: b.x, y: b.y, angle: b.angle }); drop(m, b); }
   }
-  if (m.phase === 'won' || m.phase === 'lost') return;
-  if (m.bells.every((b) => b.data.rung)) {
+  // Rubble can still ring the last bell after the level was called lost. That is a win, only a late one.
+  if (m.phase !== 'won' && m.bells.every((b) => b.data.rung)) {
     m.phase = 'won'; m.spare = m.queue.length; m.racket += m.spare * 2000;
     m.marks = { bells: true, par: m.used <= m.par, clover: !!(c && c.taken) }; say(m, 'won', { racket: m.racket }); return;
   }

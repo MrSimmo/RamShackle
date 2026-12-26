@@ -2,7 +2,7 @@
 // store first, always. Nothing expires and nothing is checked with a server, so an installed copy keeps working
 // for as long as the browser keeps its data.
 /* precache:start */
-const VERSION = '1e40ddbd8bf2';
+const VERSION = '95db407deb9e';
 const FILES = [
  "index.html",
  "manifest.webmanifest",
@@ -91,6 +91,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE), page = req.mode === 'navigate';
     // Any address inside the game opens the game, whatever its query string.
+    // A deeper address would look for the game's files in the wrong folder, so it is sent to the front door.
+    if (page && ![SCOPE, url('index.html')].includes(req.url.split(/[?#]/)[0])) return Response.redirect(SCOPE, 302);
     const hit = await cache.match(page ? url('index.html') : req, { ignoreSearch: true });
     if (hit) return hit;
     try {

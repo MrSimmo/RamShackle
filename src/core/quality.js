@@ -19,16 +19,19 @@ export function guessTier(webgpu) {
 }
 
 // Watches frame times and steps quality down, first by resolution and then by tier. It never steps up during
-// play: a picture that keeps changing its mind is worse than a slightly softer one.
+// play: a picture that keeps changing its mind is worse than a slightly softer one. The exception is a display that
+// is held to a low rate (30 a second in a phone's power saving): if far fewer pixels change nothing, it undoes the
+// step and leaves quality alone.
 export class Governor {
-  constructor(gfx, dropTier) { this.gfx = gfx; this.dropTier = dropTier; this.times = []; this.hold = 2; this.enabled = true; }
+  constructor(gfx, dropTier) { this.gfx = gfx; this.dropTier = dropTier; this.times = []; this.hold = 2; this.enabled = true; this.from = 0; }
   frame(dt) {
     if (!this.enabled || dt > 0.25) return; // a pause or a hidden tab says nothing about speed
     if (this.hold > 0) { this.hold -= dt; return; }
     this.times.push(dt); if (this.times.length < 90) return;
     const t = this.times.sort((a, b) => a - b), mid = t[45], g = this.gfx; this.times = [];
-    if (mid < 0.0195) return;
-    if (g.dynamicScale > 0.66) g.setDynamicScale(Math.max(0.62, g.dynamicScale * (mid > 0.03 ? 0.75 : 0.87))); else if (g.tier.order > 0) { this.dropTier(TIER_NAMES[g.tier.order - 1]); }
+    if (mid < 0.0195) { this.from = 0; return; }
+    if (g.dynamicScale <= 0.66 && this.from && mid > this.from * 0.9 && mid < 0.045) { g.setDynamicScale(1); this.enabled = false; return; }
+    if (g.dynamicScale > 0.66) this.from ||= mid; if (g.dynamicScale > 0.66) g.setDynamicScale(Math.max(0.62, g.dynamicScale * (mid > 0.03 ? 0.75 : 0.87))); else if (g.tier.order > 0) { this.from = 0; this.dropTier(TIER_NAMES[g.tier.order - 1]); }
     this.hold = 1.5;
   }
 }

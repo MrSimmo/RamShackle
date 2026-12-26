@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 export const solutions = JSON.parse(readFileSync(new URL('../unit/solutions.json', import.meta.url)));
-export const FULL = JSON.stringify({ v: 1, levels: Object.fromEntries(Object.keys(solutions).map((id) => [id, { won: true, par: true, clover: false, racket: 5000, tries: 2 }])), met: ['ram-bram', 'ram-echo', 'ram-kid', 'ram-nimbus', 'ram-ingot', 'ram-umbra'] });
+// Everything won, and motion off so that signs need no waiting for.
+export const FULL = JSON.stringify({ v: 1, motion: 'less', levels: Object.fromEntries(Object.keys(solutions).map((id) => [id, { won: true, par: true, clover: false, racket: 5000, tries: 2 }])), met: ['ram-bram', 'ram-echo', 'ram-kid', 'ram-nimbus', 'ram-ingot', 'ram-umbra'] });
 // Opens the game and fails on any error it reports.
 export async function open(page, query = '', { save = null, tier = 'low' } = {}) {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.errors = errors;

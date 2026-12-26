@@ -22,7 +22,7 @@ const $ = (id) => document.getElementById(id), query = new URLSearchParams(locat
 $('boot-mark').innerHTML = planks('Ramshackle'); const progress = (p) => $('load').style.setProperty('--p', p);
 
 async function start() {
-  const store = new Store(), canvas = document.createElement('canvas'); canvas.setAttribute('aria-label', 'The game'); canvas.setAttribute('role', 'img'); host.append(canvas); const gfx = new Gfx(canvas); await gfx.init({ forceWebGL: query.has('webgl') }); progress(0.2);
+  const store = new Store(), canvas = document.createElement('canvas'); canvas.setAttribute('aria-label', 'The game'); canvas.setAttribute('role', 'img'); canvas.tabIndex = -1; host.append(canvas); const gfx = new Gfx(canvas); await gfx.init({ forceWebGL: query.has('webgl') }); progress(0.2);
   await Promise.all([loadRidges(), loadHeads(), document.fonts.load('600 16px Commissioner').catch(() => {})]); progress(0.45);
   const scene = new THREE.Scene(), rig = new Rig(), audio = new Audio(store), input = { on: null }; let ui, game, mode = 'boot', last = 0, busy = false, keyboard = false, hold = 0;
   const wantTier = () => (query.get('tier') in TIERS ? query.get('tier') : store.data.quality !== 'auto' ? store.data.quality : guessTier(gfx.webgpu));
@@ -31,27 +31,28 @@ async function start() {
   const stage = new Stage(gfx.renderer, scene), governor = new Governor(gfx, (t) => { applyTier(t); });
   const calm = () => { const m = store.data.motion, c = m === 'less' || (m === 'auto' && matchMedia('(prefers-reduced-motion: reduce)').matches); rig.calm = c; document.body.classList.toggle('calm', c); };
   const act = {
-    sound: (n, ...a) => { audio.unlock(); audio[n](...a); }, keyboard: () => keyboard, place: () => game.level?.place, canInstall: () => !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && !navigator.standalone,
-    title: () => go(async () => { mode = 'title'; loadTitle(); await settle(); audio.music('larkrise'); ui.title(); }),
-    map: (place) => go(async () => { const p = place || byId(store.data.last || store.resume()).place; mode = 'map'; await vista(p); ui.map(p); }), look: (p) => go(async () => { await vista(p); ui.map(p); }),
-    play: (id) => { if (!store.open(id)) return; if (mode === 'title' && !rig.calm) return charge(id); return go(() => play(id)); }, again: () => go(() => play(game.level.id, true)), pause: (on) => { game.paused = on; governor.hold = 1; }, settings: (k) => { calm(); audio.settings(); if (!k || k === 'quality') applyTier(wantTier()); },
+    sound: (n, ...a) => { audio.unlock(); audio[n](...a); }, keyboard: () => keyboard, focusGame: () => canvas.focus({ preventScroll: true }), cover: (v) => { rig.cover = Math.min(0.4, v); }, place: () => game.level?.place, canInstall: () => !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && !navigator.standalone,
+    title: () => go('title', async () => { mode = 'title'; loadTitle(); await settle(); audio.music('larkrise'); ui.title(); }),
+    map: (place) => go('map' + place, async () => { const p = place || byId(store.data.last || store.resume()).place; mode = 'map'; await vista(p); ui.map(p); }), look: (p) => go('map' + p, async () => { await vista(p); ui.map(p); }),
+    play: (id) => { if (!store.open(id)) return; if (mode === 'title' && !rig.calm) return charge(id); return go(id, () => play(id)); }, again: () => go('again', () => play(game.level.id, true)), pause: (on) => { game.paused = on; governor.hold = 1; }, settings: (k) => { calm(); audio.settings(); if (!k || k === 'quality') applyTier(wantTier()); },
     install: async () => { if (off.prompt) { const p = off.prompt; off.prompt = null; p.prompt(); } else ui.installSign(/iP(hone|ad|od)|Mac.*Mobile/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))); }, update: () => off.apply(),
     about: () => `Drawing with ${gfx.webgpu ? 'WebGPU' : 'WebGL 2'} at ${canvas.width} × ${canvas.height}, ${gfx.tier.label.toLowerCase()} quality.${store.ok ? '' : ' This browser is not letting the game save.'}`,
   };
   ui = new UI($('ui'), $('say'), store, act); game = new Game({ gfx, scene, rig, stage, sparks: makeSparks(), bolts, dots, trail, clover, flares, audio, ui, store }); game.setTier(gfx.tier); calm();
   const off = offline({ ready: () => ui.offline(), update: () => ui.updateReady() });
 
-  // Changing scene happens behind a short fade, and one at a time.
-  async function go(work) { if (busy) return; busy = true; try { $('wipe').classList.add('on'); await later(rig.calm ? 60 : 270); ui.closeSign(); await work(); await frame(); await frame(); } finally { $('wipe').classList.remove('on'); busy = false; governor.hold = 1.5; } }
+  // Changing scene happens behind a short fade, and one at a time. The latest wish made meanwhile comes next.
+  let doing = '', wish = null;
+  async function go(name, work) { if (busy) { wish = name === doing ? null : [name, work]; return; } busy = true; doing = name; ui.root.dataset.busy = '1'; try { $('wipe').classList.add('on'); await later(rig.calm ? 60 : 270); ui.closeSign(); await work(); await frame(); await frame(); } finally { busy = false; doing = ''; governor.hold = 1.5; if (wish) { const w = wish; wish = null; go(...w); } else { $('wipe').classList.remove('on'); if (document.hidden && mode === 'play') ui.go('pause'); } } }
   let seen = ''; async function settle() { resize(); const key = stage.id + gfx.tierName + (stage.solid || ''); if (gfx.scenePass && key !== seen) { gfx.build(scene, rig.cam); await gfx.compile(); seen = key; } hold = 2; }
-  function loadTitle() { const l = titleLevel(innerWidth < innerHeight); game.loadTitle(l); titleFrame(true); mode = 'title'; }
+  let tallTitle = false; function loadTitle() { tallTitle = innerWidth < innerHeight; rig.cover = 0; const l = titleLevel(tallTitle); game.loadTitle(l); titleFrame(true); mode = 'title'; }
   function titleFrame(snap) { const tall = innerWidth < innerHeight, short = innerHeight < 480; if (tall) rig.frame(2.6, 21.4, -3.6, 15.4, { yaw: 0.03, pitch: 0.05, speed: 2 }); else rig.frame(1.2, 32.4, short ? -4.6 : -4.4, 7.6, { yaw: 0.04, pitch: 0.05, speed: 2 }); if (snap) rig.snap(); }
-  async function charge(id) { if (busy) return; busy = true; ui.show('charge', ''); audio.unlock(); game.chargeTitle(); await later(1750); busy = false; go(() => play(id)); }
-  async function vista(p) { const open = LEVELS.filter((l) => l.place === p), l = open.find((x) => !store.level(x.id).won) || open[8]; game.load(l.id, true); game.paused = false; await settle(); const b = game.box, tall = rig.tall; rig.frame(b.x0 - 14 + tall * 12, b.x1 + 2, -1.5, b.y1 + 5, { yaw: 0.10, pitch: 0.05 }); rig.snap(); audio.music(p); }
+  async function charge(id) { if (busy) return; busy = true; ui.show('charge', ''); audio.unlock(); doing = id; game.chargeTitle(); await later(1750); busy = false; wish = null; go(id, () => play(id)); }
+  async function vista(p) { rig.cover = 0; const open = LEVELS.filter((l) => l.place === p), l = open.find((x) => !store.level(x.id).won) || open[8]; game.load(l.id, true); game.paused = false; await settle(); const b = game.box, tall = rig.tall; rig.frame(b.x0 - 14 + tall * 12, b.x1 + 2, -1.5, b.y1 + 5, { yaw: 0.10, pitch: 0.05 }); rig.snap(); audio.music(p); }
   async function play(id, again) { mode = 'play'; const l = byId(id); game.load(id, again); game.paused = false; await settle(); store.data.last = id; store.save(); audio.music(l.place); audio.layer(0); ui.play(game.m, l); if (!store.data.met.includes('ram-' + l.rams[0])) store.meet('ram-' + l.rams[0]); }
-  function applyTier(name) { if (name === gfx.tierName) return; gfx.setTier(name); gfx.dynamicScale = 1; forgetKits(); makeSparks(); seen = ''; if (mode === 'title') { game.tier = gfx.tier; game.bodies = dropBodies(game.bodies); loadTitle(); } else { game.bodies = dropBodies(game.bodies); game.setTier(gfx.tier); if (ui.screen === 'play') { ui.bells(game.m); ui.flock(game.m); } } gfx.build(scene, rig.cam); resize(); governor.hold = 3; }
+  function applyTier(name) { if (name === gfx.tierName) return; gfx.setTier(name); gfx.dynamicScale = 1; forgetKits(); makeSparks(); seen = ''; if (mode === 'title') { game.tier = gfx.tier; game.bodies = dropBodies(game.bodies); loadTitle(); } else { game.bodies = dropBodies(game.bodies); game.setTier(gfx.tier);  } gfx.build(scene, rig.cam); resize(); governor.hold = 3; }
   const dropBodies = (b) => { if (b) { b.group.removeFromParent(); b.group.traverse((o) => { if (o.isMesh) { o.dispatchEvent({ type: 'dispose' }); o.geometry.dispose(); o.material.dispose(); } }); } return null; };
-  function resize() { gfx.resize(innerWidth, innerHeight); rig.resize(innerWidth, innerHeight); if (mode === 'title') titleFrame(true); }
+  function resize() { gfx.resize(innerWidth, innerHeight); rig.resize(innerWidth, innerHeight); if (mode === 'title') { if (tallTitle !== innerWidth < innerHeight && !game.charging && !busy) loadTitle(); else titleFrame(true); } ui?.measure(); }
 
   const size = () => [innerWidth, innerHeight];
   input.on = new Input(canvas, { down: (x, y) => { keyboard = false; audio.unlock(); if (mode === 'play') game.down(x, y, ...size()); }, move: (dx, dy) => game.drag(dx, dy), up: () => game.up(), cancel: () => game.cancel(), key: (code, repeat, target) => {
