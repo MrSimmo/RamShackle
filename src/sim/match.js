@@ -6,7 +6,7 @@ import { between, clamp, cos, hypot, sin } from './math.js';
 import { addBody, active, castDown, createWorld, push, removeBody, setMass, step, STEP, toLocal, toWorld, wake } from './physics.js';
 import { shatter, massOf } from './polygon.js';
 
-export const CROOK = { x: 0, y: 3.4, pull: 3, speed: 28 };   // where the ram sits, how far it pulls, how fast it leaves
+export const CROOK = { x: 3, y: 3.4, pull: 3, speed: 28 };   // where the ram sits, how far it pulls, how fast it leaves
 const MOVED_ON = 1.3, LONGEST = 5.5, LAST_WAIT = 7;          // seconds: after the first knock, in the air, after the last ram
 const PIECES = 130;                                          // loose pieces kept before the oldest small ones go
 
@@ -125,7 +125,8 @@ function smash(m, b, x, y) {
       const [wx, wy] = toWorld(b, c.x, c.y), rx = wx - b.x, ry = wy - b.y, out = hypot(wx - x, wy - y) || 1, kick = between(w, 0.6, 2.2);
       const local = p.map((v, i) => v - (i % 2 ? c.y : c.x)), n = addBody(w, { x: wx, y: wy, poly: local, angle: b.angle, density: M.density, friction: M.friction, bounce: M.bounce > 0.5 ? 0.2 : M.bounce, vx: b.vx - b.w * ry + (wx - x) / out * kick, vy: b.vy + b.w * rx + (wy - y) / out * kick, w: b.w + between(w, -2, 2) });
       // Broken pieces keep the exact turn of the block they came from.
-      n.c = b.c; n.s = b.s; const hp = M.hp * Math.sqrt(size) * 1.5; n.data = { type: 'block', mat: d.mat, hp, max: hp, gen: d.gen + 1, age: 0, paint: d.paint, from: b.id }; parts.push(n.id);
+      n.c = b.c; n.s = b.s; const hp = M.hp * Math.sqrt(size) * 1.5; n.data = { type: 'block', mat: d.mat, hp, max: hp, gen: d.gen + 1, age: 0, paint: d.paint, from: b.id, ox: (d.ox || 0) + c.x, oy: (d.oy || 0) + c.y }; // where the piece sat in the whole block, so its grain lines up
+      parts.push(n.id);
     }
   }
   say(m, 'break', { id: b.id, mat: d.mat, x: b.x, y: b.y, hx: x, hy: y, area: b.area, vx: b.vx, vy: b.vy, parts, gen: d.gen });

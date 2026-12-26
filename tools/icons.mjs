@@ -1,0 +1,12 @@
+// Takes Bram's portrait in the running game and saves the app icons.   node tools/icons.mjs   (needs `npm start` on port 8160)
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { launch } from './browser.mjs';
+const b = await launch('chromium'), p = await b.newPage({ viewport: { width: 1024, height: 1024 } }); await p.goto(`http://localhost:${process.env.PORT || 8160}/?nosw&tier=ultra`); await p.waitForFunction(() => window.__booted, null, { timeout: 20000 });
+await p.evaluate(async () => {
+  const g = window.ramshackle; for (const id of ['ui', 'boot']) document.getElementById(id).style.display = 'none'; const [r, ...rest] = g.game.queue; for (const q of rest) q.group.visible = false; r.at = { x: 15, z: 12 }; r.facing = 0.16; r.blink = 99; g.game.bodies.group.visible = false; g.game.crook.mesh.visible = false;
+  g.rig.update = () => { const c = g.rig.cam; c.position.set(15.95, 1.55, 19.2); c.lookAt(15.34, 0.98, 12); c.updateMatrixWorld(); g.fx.focus.value = 7; }; await new Promise((ok) => setTimeout(ok, 1500));
+});
+const shot = (await p.screenshot()).toString('base64'); mkdirSync('assets/icons', { recursive: true });
+// The maskable icon keeps the face inside the middle 80%, because phones crop the rest to their own shape.
+for (const [name, size, zoom] of [['icon-512', 512, 1], ['icon-192', 192, 1], ['apple-touch-icon', 180, 1], ['icon-maskable-512', 512, 0.8]]) { const out = await p.evaluate(async ([src, s, z]) => { const i = new Image(); i.src = 'data:image/png;base64,' + src; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; if (z < 1) { x.filter = 'blur(12px)'; x.drawImage(i, -s * 0.1, -s * 0.1, s * 1.2, s * 1.2); x.filter = 'none'; const m = document.createElement('canvas'); m.width = m.height = s; const y = m.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(i, s * (1 - z) / 2, s * (1 - z) / 2, s * z, s * z); y.globalCompositeOperation = 'destination-in'; const g = y.createRadialGradient(s / 2, s / 2, s * 0.33, s / 2, s / 2, s * 0.40); g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent'); y.fillStyle = g; y.fillRect(0, 0, s, s); x.drawImage(m, 0, 0); } else x.drawImage(i, 0, 0, s, s); return c.toDataURL('image/png').split(',')[1]; }, [shot, size, zoom]); writeFileSync(`assets/icons/${name}.png`, Buffer.from(out, 'base64')); }
+await b.close(); console.log('icons written');

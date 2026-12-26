@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Ramshackle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Fling a flock of rams at rickety towers and ring every bell. A 3D physics game that plays offline.">
+<meta name="theme-color" content="#2a1820">
+<meta name="color-scheme" content="only light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ramshackle">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/main.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.webgpu.js","three/webgpu":"./vendor/three/three.webgpu.js","three/tsl":"./vendor/three/three.tsl.js"}}</script>
+<script src="src/boot-guard.js"></script>
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="wipe"></div>
+<div id="ui"></div>
+<p id="say" class="unseen" role="status" aria-live="polite"></p>
+<div id="boot" role="status">
+  <div id="boot-mark"></div>
+  <div class="load"><i id="load"></i></div>
+  <p id="boot-text">Gathering the flock</p>
+</div>
+<noscript>Ramshackle needs JavaScript.</noscript>
+</body>
+</html>

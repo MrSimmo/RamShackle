@@ -1,0 +1,23 @@
+// A brass bell: tarnished until it rings, then gold.
+import * as THREE from 'three/webgpu';
+import { abs, atan, float, fract, mix, positionGeometry, pow, saturate, sin, smoothstep, transformNormalToView, normalGeometry, normalize, uniform, vec2, vec3, vec4, cameraPosition, positionWorld, dot, normalWorld } from 'three/tsl';
+import { noise } from '../core/noise.js';
+import { BELLS } from '../sim/materials.js';
+const gold = uniform(0).onObjectUpdate(({ object }, self) => { self.value = object.userData.gold || 0; }), ringing = uniform(0).onObjectUpdate(({ object }, self) => { self.value = object.userData.ringing || 0; });
+let parts;
+function make() {
+  // Outside and inside of the wall in one turned profile; the outside follows BELL_SHAPE in the simulation.
+  const line = [[0, 0.82], [0.22, 0.84], [0.40, 0.76], [0.54, 0.60], [0.60, 0.42], [0.64, 0.16], [0.68, -0.12], [0.76, -0.42], [0.90, -0.66], [1.0, -0.80], [1.01, -0.88], [0.96, -0.91], [0.88, -0.86], [0.72, -0.60], [0.60, -0.28], [0.52, 0.10], [0.44, 0.48], [0.28, 0.64], [0, 0.68]].map((p) => new THREE.Vector2(...p)), shape = new THREE.LatheGeometry(new THREE.SplineCurve(line).getPoints(64).reverse(), 56);
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), p = positionGeometry, a = atan(p.z, p.x).div(6.28318), n = noise(vec2(a.mul(2.0), p.y.mul(0.32))), f = noise(vec2(a.mul(6.0), p.y.mul(1.1))), tarnish = mix(vec3(0.46, 0.30, 0.13), vec3(0.20, 0.50, 0.41), smoothstep(0.46, 0.66, n.r.add(f.r.mul(0.25)).sub(0.08))), polished = vec3(1.0, 0.66, 0.22), worn = smoothstep(-0.78, -0.90, p.y).mul(0.5).add(smoothstep(0.55, 0.8, f.g).mul(0.25));
+  const old = gold.oneMinus(), base = mix(mix(tarnish, polished.mul(0.55), worn), polished, gold), V = normalize(cameraPosition.sub(positionWorld)); m.colorNode = vec4(base, 1); m.metalnessNode = mix(float(0.55).add(worn.mul(0.4)), float(1), gold); m.roughnessNode = saturate(mix(f.g.mul(0.35).add(0.42), f.g.mul(0.10).add(0.16), gold));
+  m.emissiveNode = vec3(1.0, 0.52, 0.12).mul(gold.mul(0.10).add(ringing.mul(0.9)).add(pow(saturate(dot(V, normalWorld)).oneMinus(), 3.0).mul(gold.mul(0.35).add(ringing.mul(2.0)))));
+  // Cast ornament: raised lines and a row of petals.
+  const lines = [0.50, 0.44, -0.30, -0.60, -0.66].reduce((s, y) => s.add(smoothstep(0.028, 0.0, abs(p.y.sub(y)))), float(0)), petal = abs(fract(a.mul(12)).sub(0.5)).mul(2), wave = sin(a.mul(6.28318 * 12)).mul(0.055), row = smoothstep(0.05, 0.01, abs(p.y.add(0.44).sub(petal.mul(0.09)))).add(smoothstep(0.03, 0.0, abs(p.y.sub(0.30).sub(wave)))); m.normalNode = transformNormalToView(normalize(normalGeometry.add(vec3(0, lines.add(row).mul(0.35).mul(p.y.mul(40).sin().mul(0.4).add(0.6)), 0)).add(vec3(f.r.sub(0.5), 0, f.g.sub(0.5)).mul(old.mul(0.35).add(0.05)))));
+  const yoke = new THREE.TorusGeometry(0.17, 0.055, 10, 22).translate(0, 0.93, 0), dark = new THREE.MeshStandardNodeMaterial({ color: 0x3b322e, metalness: 0.8, roughness: 0.5 }), tongue = new THREE.LatheGeometry([[0, -0.99], [0.08, -0.97], [0.15, -0.84], [0.13, -0.70], [0.04, -0.5], [0.035, 0.58], [0, 0.6]].map((q) => new THREE.Vector2(...q)), 14); return (parts = { shape, m, yoke, dark, tongue });
+}
+export class Bell {
+  constructor(size) { const P = parts || make(); this.group = new THREE.Group(); this.r = BELLS[size].size; const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; this.group.add(o); return o; }; this.shell = mesh(P.shape, P.m); mesh(P.yoke, P.dark); this.tongue = mesh(P.tongue, P.dark); this.group.scale.setScalar(this.r); this.gold = 0; this.want = 0; this.ringing = 0; this.swing = 0; this.swingV = 0; }
+  ring(force, first) { this.want = 1; if (first) this.gold = Math.max(this.gold, 0.02); this.ringing = Math.max(this.ringing, 0.35 + force * 0.65); this.swingV += (Math.random() < 0.5 ? -1 : 1) * (3 + force * 6); }
+  update(dt, x, y, angle, spin) { this.group.position.set(x, y, 0); this.group.rotation.set(0, 0, angle); this.gold += (this.want - this.gold) * (1 - Math.exp(-dt * 5)); this.ringing *= Math.exp(-dt * 1.9); this.swingV += (-90 * (this.swing + Math.sin(angle) * 0.9) - 2.4 * this.swingV - spin * 2) * Math.min(dt, 0.03); this.swing = Math.max(-0.42, Math.min(0.42, this.swing + this.swingV * Math.min(dt, 0.03))); this.tongue.rotation.z = this.swing; const s = this.r * (1 + Math.sin(performance.now() * 0.06) * 0.02 * this.ringing); this.group.scale.set(s, this.r * 2 - s, s); this.shell.userData.gold = this.gold; this.shell.userData.ringing = this.ringing; }
+  dispose() { this.group.traverse((o) => { if (o.isMesh) o.dispatchEvent({ type: 'dispose' }); }); this.group.removeFromParent(); }
+}

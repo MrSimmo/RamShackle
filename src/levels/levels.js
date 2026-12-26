@@ -1,4 +1,4 @@
-// All 36 levels, in the words of src/sim/builder.js. Units are metres; the crook stands at x = 0.
+// All 36 levels, in the words of src/sim/builder.js. Units are metres; the crook stands at x = 3.
 // After changing one, run `npm run solve -- <id>`: it proves the level can be won and records how (ADR-0002).
 const plain = (k, y = 0) => k.ground(-34, 66, y);
 
@@ -116,11 +116,11 @@ level('hoarfell', 'Hoarfell Station', 'nimbus echo kid bram', 2, (k) => {
 });
 
 // ---- Emberhorn: rock stacks over nothing, iron, sails ---------------------------------------------------------
-const stacks = (k, ...list) => { k.ground(-34, 5, 0); for (const [x, w, y = 0] of list) k.ground(x - w / 2, x + w / 2, y); };
+const stacks = (k, ...list) => { k.ground(-34, 7, 0); for (const [x, w, y = 0] of list) k.ground(x - w / 2, x + w / 2, y); };
 level('emberhorn', 'Mind the gap', 'bram kid bram', 1, (k) => {
   stacks(k, [16, 4], [23, 4, 1.2]); let t = k.frame(16, 0, 2.6, 2.4); k.bell(16, t); t = k.frame(23, 1.2, 2.6, 2.4); k.bell(23, 1.2); k.bell(23, t); k.clover(19.5, 1.4);
 });
-level('emberhorn', 'The black sheep', 'umbra umbra bram', 1, (k) => {
+level('emberhorn', 'The black sheep', 'umbra umbra bram', 2, (k) => {
   stacks(k, [20, 11]); for (const x of [16.4, 19, 21.6, 24]) k.block(x, 0, 0.42, 2.4, 'timber'); k.beam(16, 21.58, 2.4); k.beam(21.62, 24.6, 2.4); k.bell(17.7, 0); k.bell(20.3, 0, 'middle'); k.bell(22.8, 0); k.bell(20.3, 2.72, 'middle'); k.clover(20, 8.4);
 }, { hint: 'pull' });
 level('emberhorn', 'Miller’s luck', 'bram ingot kid', 2, (k) => {
