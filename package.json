@@ -1,0 +1,16 @@
+{
+  "name": "ramshackle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first 3D physics-launcher game",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "lan": "node tools/serve.mjs --lan",
+    "bake": "node tools/bake-ridges.mjs && node tools/bake-heads.mjs",
+    "solve": "node tools/solve.mjs",
+    "sw": "node tools/build-sw.mjs",
+    "test": "node --test 'tests/unit/*.test.mjs'",
+    "test:e2e": "playwright test"
+  }
+}
