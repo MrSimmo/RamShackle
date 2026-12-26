@@ -1,0 +1,77 @@
+---
+id: RAM-001
+title: Build "Ramshackle", an offline-first 3D physics-launcher game
+status: in-progress
+priority: P0
+created: 2026-12-26
+updated: 2026-12-26
+depends_on: []
+spec: –
+adrs: [ADR-0001, ADR-0002]
+---
+
+## Summary
+The operator asked for a "fantastic top notch polished web app angry birds style game" for mobile, tablet and desktop browsers, ages 12 and up, with studio-quality 3D that pushes WebGPU on capable devices. The one firm requirement: a PWA that runs offline for an unlimited time and never needs to check in with a server. Deploying to GitHub Pages should be easy.
+
+## Context
+Genre only: pull back, launch, knock structures over. The name, cast, story, art, levels, abilities, goals and music are original (D1).
+
+**The game.** The valley's bells have been walled up in rickety towers. You bend a giant shepherd's crook, fling the flock at the towers, and any knock hard enough rings a bell. Each bell has a pitch and adds a layer to the valley's music.
+
+| Ram | Look | Tap in flight |
+|---|---|---|
+| Bram | Black face, long white locks | Head down: a short, straight charge that splits timber |
+| Echo | Small, golden | Becomes two, and tap again, four |
+| Kid | A lean mountain goat | Kicks off thin air towards the point tapped |
+| Nimbus | Storm-cloud wool | Lightning strikes straight down |
+| Ingot | Steel wool | Turns to iron and drops |
+| Umbra | The black sheep | A short-lived pull that drags everything in |
+
+Three marks per level: all bells rung (wins it), done within par, and the clover collected by a ram. "Racket" is the score.
+
+## Acceptance criteria
+- [ ] AC1 — Mouse, touch and keyboard can each aim, launch, use an ability, and finish a level.
+- [ ] AC2 — 36 levels across four places. For each, a recorded solution replayed by the test suite rings every bell within par.
+- [ ] AC3 — Six rams, each with a different ability, each covered by a simulation test.
+- [ ] AC4 — Every level stands still for 10 s before the first shot: nothing falls, breaks or rings. The simulation gives identical results for identical inputs, with no use of the clock, `Math.random` or machine-dependent maths.
+- [ ] AC5 — After one visit the game opens and plays with the server stopped, in Chromium and WebKit. It requests nothing from another origin and nothing expires.
+- [ ] AC6 — It is a static folder that works from a sub-path, with a GitHub Pages workflow.
+- [ ] AC7 — WebGPU is used where available and WebGL 2 otherwise. Tests draw on both.
+- [ ] AC8 — At 2560×1440 on this M4 Pro the highest quality tier costs under 16.6 ms a frame (median, GPU included) in every place. Quality adapts when a device cannot keep up.
+- [ ] AC9 — Every screen fits from 320×568 to 2560×1440, portrait and landscape: no overlap, no text under 12 px, touch targets at least 44 px.
+- [ ] AC10 — Menus work by keyboard with visible focus; reduced motion is respected; sound and music can be turned off.
+- [ ] AC11 — Progress is saved, and a damaged save does not stop the game.
+- [ ] AC12 — All sound is synthesised on the device, is never silent when it should play, and never clips (measured).
+
+## Constraints
+- Runtime dependency: three.js only, vendored (the operator suggested it).
+- `src/sim/` never touches three.js, the DOM, the clock or `Math.random` (ADR-0002).
+
+## Verification
+- `npm test` (Node: physics, rules, every level) and `npm run test:e2e` (Playwright: Chromium on WebGPU and WebGL 2, WebKit).
+- Screenshots read back for every place and screen size. Frame cost by `tools/perf.mjs`, sound by `tools/audio-check.mjs`.
+
+## Adversarial checks
+- Release outside the window, second finger during a pull, resize or rotate mid-pull, tab hidden mid-flight.
+- Tap spam on ability, restart, next. Pause during the winning slow motion.
+- Restart 50 times: memory and draw calls stay level.
+- Storage full or blocked. Save from a future version.
+
+## Out of scope
+- Accounts, online scores, ads, purchases, a level editor.
+
+## Open questions
+- Is "Ramshackle" free to use as a commercial name? Not checked. It matters only if the game is sold.
+
+## Activity
+
+### 2026-12-26 20:52 — Opus 5.6 — Started
+Plan: simulation and level solver first, in Node; then renderer, world, cast, effects, sound, interface, offline, tests, attack pass.
+Assumptions: British English; landscape and portrait; no build step, as in the operator's other games.
+Base branch: main → `ticket/RAM-001-ramshackle`
+
+### 2026-12-26 20:52 — Opus 5.6 — Decision
+**RAM-001 D1:** An original game in the genre: rams, a bending crook and bells to ring. **Rejected:** a likeness of Angry Birds (someone else's characters, art and levels, and it could not be published). **Deciding factor:** the operator asked for the style, and wants something to showcase. **Reverse by:** renaming; the name is in `index.html`, the manifest and `src/ui/planks.js`. **Review:** flagged
+
+### 2026-12-26 20:52 — Opus 5.6 — Decision
+**RAM-001 D2:** three.js 0.188.0 copied from the operator's GoldenSet repo, not downloaded. No other runtime library. Playwright resolves from the parent folder's existing install. **Rejected:** Rapier or Box2D (a new dependency, see ADR-0002). **Reverse by:** replacing `vendor/three`. **Review:** none
