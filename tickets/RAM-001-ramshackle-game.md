@@ -150,3 +150,20 @@ Known limits: still to be confirmed on the operator's own Mac and iPhone.
 
 ### 2026-12-27 07:39 — Opus 5.6 — Finding
 Privacy check over every commit, commit messages and author details, current files and icon metadata: no network address, real name, email address, computer name, home folder path or key. `.lan/` and `test-results/` were never committed. One earlier note named another of the operator's projects; the name is out of the current file and remains in earlier commits.
+
+### 2026-12-27 07:41 — Opus 5.6 — Decision
+**RAM-001 D6:** The Pages workflow uses the Node 24 releases of GitHub's own actions (checkout v7, setup-node v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5). **Rejected:** the earlier set, whose actions run on Node 20, which GitHub is retiring. **Deciding factor:** read from each action's `action.yml`; another of the operator's projects uses the same set. **Reverse by:** the version tags in `.github/workflows/pages.yml`. **Review:** none
+
+### 2026-12-27 07:41 — Opus 5.6 — Test evidence
+The workflow's steps, run in a fresh clone:
+```
+sw.js is up to date
+ℹ pass 65   ℹ fail 0
+site: 63 files, 7.3M
+chromium published folder starts, offline ready, problems: none
+webkit published folder starts, offline ready, problems: none
+```
+Also: no import differs from its file only in capitals, and all level and ram tests pass with every inexact maths function nudged, as on another kind of processor. Not run: the workflow on GitHub itself.
+
+### 2026-12-27 07:41 — Opus 5.6 — Decision
+**RAM-001 D7:** Merged to `main` by fast-forward, as the operator asked. Not pushed; the ticket branch is kept. **Review:** none
