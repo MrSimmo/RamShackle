@@ -1,0 +1,3 @@
+At pixel density 1 a canvas with no CSS size looks right by luck; on a Retina screen it is shown two or three times too large, and only its top-left corner is seen.
+
+RAM-001 passed 108 tests, a separate attack pass and dozens of screenshots, all at density 1, and the operator saw the fault at first glance on a Mac and an iPhone. The browser suite now runs at density 2, and `tests/e2e/density.spec.mjs` measures the canvas on the page at 1, 1.5, 2 and 3. For screenshots set `DPR=2` (`DPR=3 ENGINE=webkit` for an iPhone), and use the window that is left when the browser's own bars show, such as 390×664.

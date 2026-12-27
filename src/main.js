@@ -31,8 +31,8 @@ async function start() {
   const stage = new Stage(gfx.renderer, scene), governor = new Governor(gfx, (t) => { applyTier(t); });
   const calm = () => { const m = store.data.motion, c = m === 'less' || (m === 'auto' && matchMedia('(prefers-reduced-motion: reduce)').matches); rig.calm = c; document.body.classList.toggle('calm', c); };
   const act = {
-    sound: (n, ...a) => { audio.unlock(); audio[n](...a); }, keyboard: () => keyboard, focusGame: () => canvas.focus({ preventScroll: true }), cover: (v) => { rig.cover = Math.min(0.4, v); }, place: () => game.level?.place, canInstall: () => !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && !navigator.standalone,
-    title: () => go('title', async () => { mode = 'title'; loadTitle(); await settle(); audio.music('larkrise'); ui.title(); }),
+    sound: (n, ...a) => { audio.unlock(); audio[n](...a); }, keyboard: () => keyboard, focusGame: () => canvas.focus({ preventScroll: true }), cover: (v) => { rig.cover = Math.min(0.4, v); }, place: () => game.level?.place, canInstall: () => !matchMedia('(display-mode: standalone), (display-mode: fullscreen) and (pointer: coarse)').matches && !navigator.standalone, // on a computer, full screen may be just the browser window
+    title: () => go('title', async () => { mode = 'title'; loadTitle(); await settle(); audio.music('larkrise'); ui.title(); titleFrame(); }),
     map: (place) => go('map' + place, async () => { const p = place || byId(store.data.last || store.resume()).place; mode = 'map'; await vista(p); ui.map(p); }), look: (p) => go('map' + p, async () => { await vista(p); ui.map(p); }),
     play: (id) => { if (!store.open(id)) return; if (mode === 'title' && !rig.calm) return charge(id); return go(id, () => play(id)); }, again: () => go('again', () => play(game.level.id, true)), pause: (on) => { game.paused = on; governor.hold = 1; }, settings: (k) => { calm(); audio.settings(); if (!k || k === 'quality') applyTier(wantTier()); },
     install: async () => { if (off.prompt) { const p = off.prompt; off.prompt = null; p.prompt(); } else ui.installSign(/iP(hone|ad|od)|Mac.*Mobile/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))); }, update: () => off.apply(),
@@ -45,14 +45,19 @@ async function start() {
   let doing = '', wish = null;
   async function go(name, work) { if (busy) { wish = name === doing ? null : [name, work]; return; } busy = true; doing = name; ui.root.dataset.busy = '1'; try { $('wipe').classList.add('on'); await later(rig.calm ? 60 : 270); ui.closeSign(); await work(); await frame(); await frame(); } finally { busy = false; doing = ''; governor.hold = 1.5; if (wish) { const w = wish; wish = null; go(...w); } else { $('wipe').classList.remove('on'); if (document.hidden && mode === 'play') ui.go('pause'); } } }
   let seen = ''; async function settle() { resize(); const key = stage.id + gfx.tierName + (stage.solid || ''); if (gfx.scenePass && key !== seen) { gfx.build(scene, rig.cam); await gfx.compile(); seen = key; } hold = 2; }
-  let tallTitle = false; function loadTitle() { tallTitle = innerWidth < innerHeight; rig.cover = 0; const l = titleLevel(tallTitle); game.loadTitle(l); titleFrame(true); mode = 'title'; }
-  function titleFrame(snap) { const tall = innerWidth < innerHeight, short = innerHeight < 480; if (tall) rig.frame(2.6, 21.4, -3.6, 15.4, { yaw: 0.03, pitch: 0.05, speed: 2 }); else rig.frame(1.2, 32.4, short ? -4.6 : -4.4, 7.6, { yaw: 0.04, pitch: 0.05, speed: 2 }); if (snap) rig.snap(); }
+  let tallTitle = false; function loadTitle() { tallTitle = innerWidth < innerHeight; rig.cover = 0; const l = titleLevel(tallTitle); game.loadTitle(l); titleFrame(); mode = 'title'; }
+  // Places the name and the flock clear of the menu, wherever the menu really is: beside it if there is room, else above it.
+  function titleFrame() {
+    const tall = innerWidth < innerHeight, m = ui?.screen === 'title' && ui.root.querySelector('.menu')?.getBoundingClientRect(), beside = !tall && m && m.right / innerWidth < 0.3, yaw = tall ? 0.03 : 0.04; let x0 = tall ? 2.6 : 1.2, x1 = tall ? 21.4 : 33.6, y = tall ? 5.9 : 1.6;
+    if (beside) x0 = Math.min(x0, x1 - (x1 - 7.0) / (0.985 - m.right / innerWidth));
+    for (let i = 0; i < 4; i++) { rig.frame(x0, x1, y - 3, y + 3, { yaw, pitch: 0.05, speed: 2 }); rig.snap(); rig.update(0); if (!m || beside) break; y += (m.top / innerHeight - 0.02 - rig.toScreen(12, 0, tall ? 10 : 12.5).y) * rig.unit * innerHeight; }
+  }
   async function charge(id) { if (busy) return; busy = true; ui.show('charge', ''); audio.unlock(); doing = id; game.chargeTitle(); await later(1750); busy = false; wish = null; go(id, () => play(id)); }
   async function vista(p) { rig.cover = 0; const open = LEVELS.filter((l) => l.place === p), l = open.find((x) => !store.level(x.id).won) || open[8]; game.load(l.id, true); game.paused = false; await settle(); const b = game.box, tall = rig.tall; rig.frame(b.x0 - 14 + tall * 12, b.x1 + 2, -1.5, b.y1 + 5, { yaw: 0.10, pitch: 0.05 }); rig.snap(); audio.music(p); }
   async function play(id, again) { mode = 'play'; const l = byId(id); game.load(id, again); game.paused = false; await settle(); store.data.last = id; store.save(); audio.music(l.place); audio.layer(0); ui.play(game.m, l); if (!store.data.met.includes('ram-' + l.rams[0])) store.meet('ram-' + l.rams[0]); }
   function applyTier(name) { if (name === gfx.tierName) return; gfx.setTier(name); gfx.dynamicScale = 1; forgetKits(); makeSparks(); seen = ''; if (mode === 'title') { game.tier = gfx.tier; game.bodies = dropBodies(game.bodies); loadTitle(); } else { game.bodies = dropBodies(game.bodies); game.setTier(gfx.tier);  } gfx.build(scene, rig.cam); resize(); governor.hold = 3; }
   const dropBodies = (b) => { if (b) { b.group.removeFromParent(); b.group.traverse((o) => { if (o.isMesh) { o.dispatchEvent({ type: 'dispose' }); o.geometry.dispose(); o.material.dispose(); } }); } return null; };
-  function resize() { gfx.resize(innerWidth, innerHeight); rig.resize(innerWidth, innerHeight); if (mode === 'title') { if (tallTitle !== innerWidth < innerHeight && !game.charging && !busy) loadTitle(); else titleFrame(true); } ui?.measure(); }
+  function resize() { gfx.resize(innerWidth, innerHeight); rig.resize(innerWidth, innerHeight); if (mode === 'title') { if (tallTitle !== innerWidth < innerHeight && !game.charging && !busy) loadTitle(); else titleFrame(); } ui?.measure(); }
 
   const size = () => [innerWidth, innerHeight];
   input.on = new Input(canvas, { down: (x, y) => { keyboard = false; audio.unlock(); if (mode === 'play') game.down(x, y, ...size()); }, move: (dx, dy) => game.drag(dx, dy), up: () => game.up(), cancel: () => game.cancel(), key: (code, repeat, target) => {
@@ -66,7 +71,7 @@ async function start() {
     bolts.update(dt); flares.update(dt); game.sparks.update(game.paused ? 0 : dt * (mode === 'title' ? 1 : game.slow)); stage.update(dt, mode !== 'play' || game.moving); rig.update(dt); ui.frame(dt); gfx.aimSun(stage.sunDir, stage.look.sunSeen); gfx.render(); game.bodies?.flushed(); if (!busy) governor.frame(real);
   }
   progress(0.6); gfx.resize(innerWidth, innerHeight); rig.resize(innerWidth, innerHeight); mode = 'title'; loadTitle(); gfx.build(scene, rig.cam); await gfx.compile(); seen = stage.id + gfx.tierName + (stage.solid || ''); progress(0.95);
-  const first = query.get('level'); if (first && byId(first)) { mode = 'play'; game.load(first); gfx.build(scene, rig.cam); await gfx.compile(); audio.music(game.level.place); ui.play(game.m, game.level); } else { audio.music('larkrise'); ui.title(); }
+  const first = query.get('level'); if (first && byId(first)) { mode = 'play'; game.load(first); gfx.build(scene, rig.cam); await gfx.compile(); audio.music(game.level.place); ui.play(game.m, game.level); } else { audio.music('larkrise'); ui.title(); titleFrame(); }
   window.ramshackle = { gfx, scene, rig, stage, game, ui, store, audio, act, fx, THREE, tick, governor, get mode() { return mode; }, get busy() { return busy; } }; gfx.renderer.setAnimationLoop(tick); await frame(); await frame(); progress(1); window.__booted = true; $('boot').classList.add('gone'); setTimeout(() => { $('boot').hidden = true; }, 600);
 }
 start().catch((e) => { console.error(e); window.__bootFail(/WebGPU|WebGL/.test(e.message) ? window.__bootOld : 'The game could not start. Reload to try again.'); });

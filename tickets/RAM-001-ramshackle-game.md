@@ -4,7 +4,7 @@ title: Build "Ramshackle", an offline-first 3D physics-launcher game
 status: for-review
 priority: P0
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-27
 depends_on: []
 spec: –
 adrs: [ADR-0001, ADR-0002]
@@ -118,3 +118,29 @@ Files: `index.html`, `sw.js`, `manifest.webmanifest`, `src/`, `css/`, `assets/`,
 Verified by: the evidence above, and screenshots read back for all four places.
 Known limits: not tried on a real phone or tablet, nor by ear, nor with a real screen reader. iOS may clear an unused site that is not on the Home Screen (README, Offline). "Ramshackle" has not been checked as a trademark.
 Follow-ups: none opened.
+
+### 2026-12-27 07:28 — operator — Review
+"it looks like the screen is too zoomed in on desktop and mobile when testing. For example here is a screenshot of the mac, its the same on iphone". The screenshot shows only the top-left quarter of the title scene; the menu is the right size.
+
+### 2026-12-27 07:28 — Opus 5.6 — Finding
+Reproduced: at 2x density a 1232×710 window shows the canvas at 2464×1420, and WebKit at 3x is also twice too large. `src/core/gfx.js` sizes the drawing without setting a CSS size, and `css/main.css` gave none, so the browser used one point per drawn pixel. Every earlier test and screenshot ran at density 1, where the two sizes are equal, so AC9 was passed on evidence that could not show this.
+
+### 2026-12-27 07:34 — Opus 5.6 — Finding
+Found while fixing the review, and fixed: the title's Play button covered the name and flock at 390×664 (iPhone with Safari's bars) and clipped the R at 1232×710; Umbra stood off the right edge on every landscape title; "Keep it offline" was hidden on computers whenever `display-mode: fullscreen` matched, which a full-screen browser window also does (inferred from the operator's screenshot, not reproduced).
+
+### 2026-12-27 07:34 — Opus 5.6 — Test evidence
+Commands: `npm test`, `npm run test:e2e` (now at pixel density 2)
+```
+ℹ tests 65 ℹ pass 65 ℹ fail 0
+49 passed (29.4s)
+```
+| Case | Before | After | Result |
+|---|---|---|---|
+| Canvas on the page fills the window at 1x, 1.5x, 2x (Chromium), 2x, 3x (WebKit), also after a quality change, a slowdown and a turn | 5 of 5 failed | 5 of 5 pass | Pass |
+| Title: name and flock clear of the menu and the edges, 12 window sizes | Umbra off screen at 7 | Clear at all | Pass |
+
+### 2026-12-27 07:34 — Opus 5.6 — What shipped
+Behaviour: the scene fits the window on dense screens; the title is framed round the menu; all six rams are in shot; the creak and grab sounds are louder.
+Files: `css/main.css`, `src/main.js`, `src/game/game.js`, `src/audio/audio.js`, `sw.js`, `playwright.config.mjs`, `tests/e2e/density.spec.mjs`, `tests/e2e/helpers.mjs`, `docs/lessons/test-at-retina-density.md`.
+Verified by: the evidence above, and screenshots read back at 1232×710 2x, 844×334 2x and 390×664 3x.
+Known limits: still to be confirmed on the operator's own Mac and iPhone.
