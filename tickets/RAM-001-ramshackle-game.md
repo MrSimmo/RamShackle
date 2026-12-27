@@ -74,7 +74,7 @@ Base branch: main → `ticket/RAM-001-ramshackle`
 **RAM-001 D1:** An original game in the genre: rams, a bending crook and bells to ring. **Rejected:** a likeness of Angry Birds (someone else's characters, art and levels, and it could not be published). **Deciding factor:** the operator asked for the style, and wants something to showcase. **Reverse by:** renaming; the name is in `index.html`, the manifest and `src/ui/planks.js`. **Review:** flagged
 
 ### 2026-12-26 20:52 — Opus 5.6 — Decision
-**RAM-001 D2:** three.js 0.188.0 copied from the operator's GoldenSet repo, not downloaded. No other runtime library. Playwright resolves from the parent folder's existing install. **Rejected:** Rapier or Box2D (a new dependency, see ADR-0002). **Reverse by:** replacing `vendor/three`. **Review:** none
+**RAM-001 D2:** three.js 0.188.0 copied from another of the operator's projects, not downloaded. No other runtime library. Playwright resolves from the parent folder's existing install. **Rejected:** Rapier or Box2D (a new dependency, see ADR-0002). **Reverse by:** replacing `vendor/three`. **Review:** none
 
 ### 2026-12-26 21:38 — Opus 5.6 — Decision
 **RAM-001 D3:** Par and level order come from a solver that plays every level (`tools/solve.mjs`), and its solutions are replayed by the tests. **Rejected:** judging difficulty by hand. **Deciding factor:** any physics change can make a level impossible without anyone noticing. **Reverse by:** editing `par` in `src/levels/levels.js`. **Review:** none
@@ -144,3 +144,9 @@ Behaviour: the scene fits the window on dense screens; the title is framed round
 Files: `css/main.css`, `src/main.js`, `src/game/game.js`, `src/audio/audio.js`, `sw.js`, `playwright.config.mjs`, `tests/e2e/density.spec.mjs`, `tests/e2e/helpers.mjs`, `docs/lessons/test-at-retina-density.md`.
 Verified by: the evidence above, and screenshots read back at 1232×710 2x, 844×334 2x and 390×664 3x.
 Known limits: still to be confirmed on the operator's own Mac and iPhone.
+
+### 2026-12-27 07:39 — operator — Review
+"That works much better thanks! Please check that there is no private info such as ips or names in here, commit all, merge to main ready for me to push to github and deploy to pages."
+
+### 2026-12-27 07:39 — Opus 5.6 — Finding
+Privacy check over every commit, commit messages and author details, current files and icon metadata: no network address, real name, email address, computer name, home folder path or key. `.lan/` and `test-results/` were never committed. One earlier note named another of the operator's projects; the name is out of the current file and remains in earlier commits.
